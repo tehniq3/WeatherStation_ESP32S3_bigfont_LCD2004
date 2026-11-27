@@ -16,7 +16,7 @@ based on info from https://www.youtube.com/watch?v=8txWH-ZVqIE&amp;t=1049s
 
 ![schematic](https://blogger.googleusercontent.com/img/a/AVvXsEjRLXeplGuV9KRGCj7Cf4tNWTu7NZRwCh11_xJRL4Yp72_3ApDE2uVP0b6btN2klZmSLDXFWLbDVemh4xL6aFzrBSmkuFz4fGrTdAmb2whSIjmz3o2amm9i-wMvkwGk8XCcWv5tqvrxQMskoUdDzo4hBMzEhxj1_N3W-VIJhMuDT2QBXc153d8xH6_w_mdj)
 
-my articke: 
+my articles: 
 - https://nicuflorica.blogspot.com/2026/10/ceas-ntp-cu-cifre-mari-si-date-meteo-pe.html
 - https://nicuflorica.blogspot.com/2026/11/ceas-ntp-cu-cifre-mari-animate-flip-si.html
 - https://nicuflorica.blogspot.com/2026/11/ceas-ntp-cu-alte-cifre-mari-animate.html
