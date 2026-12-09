@@ -35,12 +35,13 @@ v.2.20 - adaugat HH:MM:SS cu ':' in textul mare derulant de jos
 v.2.21 - caracterul ':' in printBigCharacters pe 1 coloana cu CHAR_G sus pe randul y si CHAR_G sus pe randul y + 1
 v.2.22 - scos 'RH' dinaintea umiditatii in textul mare derulant
 v.2.23 - printColons() pentru ceasul mare de sus pe 1 coloana cu CHAR_G pe randul 0 si CHAR_G pe randul 1
+v.2.24 - adaugat semnul '+' ca T intors (bara jos, axa orientata in sus) + derulare fara lcd.clear()
+v.2.25 - Mon[] si Day[] cu majuscule, data cu '-' (%02d-%s-%04d) si presiunea completa "%d mmHg"
 */
 
 #include <Wire.h>
 #include <WiFi.h>
 #include <WiFiMulti.h>
-#include <WiFiClientSecure.h>
 #include <HTTPClient.h>
 #include <ArduinoJson.h>
 #include <LiquidCrystal_I2C.h>
@@ -63,8 +64,8 @@ LiquidCrystal_I2C lcd(0x27, 20, 4);
 
 WiFiMulti wifiMulti;
 
-char *Mon[] = {"Ian", "Feb", "Mar", "Apr", "Mai", "Iun", "Iul", "Aug", "Sep", "Oct", "Noi", "Dec"};
-char *Day[] = {"Duminica", "Luni", "Marti", "Miercuri", "Joi", "Vineri", "Sambata"};
+char *Mon[] = {"IAN", "FEB", "MAR", "APR", "MAI", "IUN", "IUL", "AUG", "SEP", "OCT", "NOI", "DEC"};
+char *Day[] = {"DUMINICA", "LUNI", "MARTI", "MIERCURI", "JOI", "VINERI", "SAMBATA"};
 
 char ntp_server1[] = "pool.ntp.org";
 char ntp_server2[] = "time.nist.gov";
@@ -79,7 +80,6 @@ int w_pres_mmhg = 0;
 float w_temp = 0.0;
 int w_hum = 0;
 float w_uv_index = 0.0;
-unsigned long ultimaVerificareMeteo = 0;
 
 int second, minute, hour, dayOfWeek, dayOfMonth, month, year, dots;
 unsigned long lastSecond = 0;
@@ -88,7 +88,7 @@ unsigned long bigScrollMillis = 0;
 unsigned long lastUpdateTime = 0;
 unsigned long lastUpdateData = 0;
 
-char bigWeatherBuffer[200];
+char bigWeatherBuffer[220];
 const int BIG_BUFFER_LEN = sizeof(bigWeatherBuffer);
 const int DISPLAY_WIDTH = 20;
 int bigScrollX = 0;
@@ -206,7 +206,9 @@ byte charH[8] = {
 
 void createChars();
 void printbig(int i, int x);
+byte bigCharWidthFor(char c);
 int measureBigTextWidth(const char character[]);
+void writeBigCell(int col, byte row, uint8_t val);
 void printBigCharacters(const char character[], int x, byte y);
 void flipBigDigit(int oldDigit, int newDigit, int x);
 void startupFlipTransition();
@@ -359,8 +361,35 @@ void loop() {
     }
   }
 
-  // Derulare text mare meteo pe ultimele 2 randuri (randul 2 si randul 3)
+  // Derulare text mare meteo pe ultimele 2 randuri (randul 2 si randul 3), fara lcd.clear()
   scrollBigWeatherBottom(BIG_SCROLL_MS);
+}
+
+void createChars() {
+  lcd.createChar(CHAR_A, charA);
+  lcd.createChar(CHAR_B, charB);
+  lcd.createChar(CHAR_C, charC);
+  lcd.createChar(CHAR_D, charD);
+  lcd.createChar(CHAR_E, charE);
+  lcd.createChar(CHAR_F, charF);
+  lcd.createChar(CHAR_G, charG);
+  lcd.createChar(CHAR_H, charH);
+}
+
+void printColons(uint8_t col) {
+  if (col >= DISPLAY_WIDTH) return;
+  lcd.setCursor(col, 0);
+  lcd.write(CHAR_G);
+  lcd.setCursor(col, 1);
+  lcd.write(CHAR_G);
+}
+
+void printNoColons(uint8_t col) {
+  if (col >= DISPLAY_WIDTH) return;
+  lcd.setCursor(col, 0);
+  lcd.print(" ");
+  lcd.setCursor(col, 1);
+  lcd.print(" ");
 }
 
 // ============================================================================
@@ -496,7 +525,7 @@ byte bigCharWidthFor(char c) {
   if (c == ' ' || c == '-' || c == '/') return 2;
   if (c == '%') return 8; // sus de 8 (3) + bara (2) + jos de 8 (3)
   if (c == 'M' || c == 'm' || c == 'N' || c == 'Q' || c == 'V' || c == 'W') return 4;
-  return 3; // include '~'
+  return 3; // include '~' si '+'
 }
 
 int measureBigTextWidth(const char character[]) {
@@ -522,7 +551,12 @@ void printBigCharacters(const char character[], int x, byte y) {
     char c = character[i];
     byte charWidth = bigCharWidthFor(c);
 
-    if (c == '%') {
+    if (c == '+') {
+     // "+" ca T inversat: ce era pe primul rand (y) e acum pe al doilea (y + 1) si invers
+      writeBigCell(x + 0, y,     B);      writeBigCell(x + 1, y,     0xFF);   writeBigCell(x + 2, y,     B);
+      writeBigCell(x + 0, y + 1, CHAR_G); writeBigCell(x + 1, y + 1, 0xFF);   writeBigCell(x + 2, y + 1, CHAR_G);
+    }
+    else if (c == '%') {
       // 1. Partea de sus a lui 8 (CHAR_A, CHAR_B, CHAR_C)
       writeBigCell(x + 0, y,     CHAR_A); writeBigCell(x + 1, y,     CHAR_B); writeBigCell(x + 2, y,     CHAR_C);
       writeBigCell(x + 0, y + 1, B);      writeBigCell(x + 1, y + 1, B);      writeBigCell(x + 2, y + 1, B);
@@ -911,60 +945,58 @@ void buildBigWeatherText() {
   const char *ziNume = (dayOfWeek >= 0 && dayOfWeek < 7) ? Day[dayOfWeek] : "";
   const char *lunaNume = (month >= 0 && month < 12) ? Mon[month] : "---";
 
+  char tempBuf[16];
+  //temperature = 5; // for test
+  if (temperature > 0) {
+    snprintf(tempBuf, sizeof(tempBuf), "+%d~C", temperature);
+  } else {
+    snprintf(tempBuf, sizeof(tempBuf), "%d~C", temperature);
+  }
+
   if (dateMeteoValide) {
     if (w_uv_index >= 0.1) {
       snprintf(bigWeatherBuffer, BIG_BUFFER_LEN,
-               "%s %02d-%s-%04d  CRAIOVA %+d~C  %d%%  %dmmHg  UV %.1F  %s",
-               ziNume, dayOfMonth, lunaNume, year, temperature, umiditate, presiune_mmhg, w_uv_index, stareVreme.c_str());
+               "   %s %02d-%s-%04d   CRAIOVA %s   %d%%   %d mmHg   UV %.1f   %s   ",
+               ziNume, dayOfMonth, lunaNume, year,
+               tempBuf, umiditate, presiune_mmhg, w_uv_index, stareVreme.c_str());
     } else {
       snprintf(bigWeatherBuffer, BIG_BUFFER_LEN,
-               "%s %02d-%s-%04d  CRAIOVA %+d~C  %d%%  %dmmHg  %s",
-               ziNume, dayOfMonth, lunaNume, year, 
-               temperature, umiditate, presiune_mmhg, stareVreme.c_str());
+               "   %s %02d-%s-%04d   CRAIOVA %s   %d%%   %d mmHg   %s   ",
+               ziNume, dayOfMonth, lunaNume, year,
+               tempBuf, umiditate, presiune_mmhg, stareVreme.c_str());
     }
   } else {
     snprintf(bigWeatherBuffer, BIG_BUFFER_LEN,
-             "%s %02d-%s-%04d  CRAIOVA",
+             "   %s %02d-%s-%04d   CRAIOVA FARA DATE METEO   ",
              ziNume, dayOfMonth, lunaNume, year);
   }
+
   bigTextPixelWidth = measureBigTextWidth(bigWeatherBuffer);
 }
 
 void scrollBigWeatherBottom(int speed) {
-  if ((currentMillis - bigScrollMillis) > speed) {
-    bigScrollMillis = millis();
+  if (millis() - bigScrollMillis < (unsigned long)speed) return;
+  bigScrollMillis = millis();
 
-    lcd.setCursor(0, 2);
-    lcd.print("                    ");
-    lcd.setCursor(0, 3);
-    lcd.print("                    ");
-
-    printBigCharacters(bigWeatherBuffer, bigScrollX, 2);
-
-    bigScrollX--;
-    if (bigScrollX < -bigTextPixelWidth) {
-      bigScrollX = DISPLAY_WIDTH;
-    }
+  if (bigTextPixelWidth <= 0) {
+    buildBigWeatherText();
+    if (bigTextPixelWidth <= 0) return;
   }
-}
 
-void printColons(uint8_t col) {
-  lcd.setCursor(col, 0); lcd.write(CHAR_G);
-  lcd.setCursor(col, 1); lcd.write(CHAR_G);
-}
+  bigScrollX--;
+  if (bigScrollX <= -bigTextPixelWidth) {
+    bigScrollX = DISPLAY_WIDTH;
+  }
 
-void printNoColons(uint8_t col) {
-  lcd.setCursor(col, 0); lcd.write(B);
-  lcd.setCursor(col, 1); lcd.write(B);
-}
+  // Fara lcd.clear(): desenam cadrul curent si stergem doar restul din dreapta pana la coloana 19
+  printBigCharacters(bigWeatherBuffer, bigScrollX, 2);
 
-void createChars() {
-  lcd.createChar(CHAR_A, charA);
-  lcd.createChar(CHAR_B, charB);
-  lcd.createChar(CHAR_C, charC);
-  lcd.createChar(CHAR_D, charD);
-  lcd.createChar(CHAR_E, charE);
-  lcd.createChar(CHAR_F, charF);
-  lcd.createChar(CHAR_G, charG);
-  lcd.createChar(CHAR_H, charH);
+  int rightEdge = bigScrollX + bigTextPixelWidth;
+  if (rightEdge < 0) rightEdge = 0;
+  if (rightEdge < DISPLAY_WIDTH) {
+    lcd.setCursor(rightEdge, 2);
+    for (int col = rightEdge; col < DISPLAY_WIDTH; col++) lcd.print(" ");
+    lcd.setCursor(rightEdge, 3);
+    for (int col = rightEdge; col < DISPLAY_WIDTH; col++) lcd.print(" ");
+  }
 }
