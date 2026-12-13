@@ -21,5 +21,6 @@ my articles:
 - https://nicuflorica.blogspot.com/2026/11/ceas-ntp-cu-cifre-mari-animate-flip-si.html
 - https://nicuflorica.blogspot.com/2026/11/ceas-ntp-cu-alte-cifre-mari-animate.html
 - https://nicuflorica.blogspot.com/2026/11/ceas-ntp-cu-cifre-mari-animate-flip-si_02141883608.html
+- https://nicuflorica.blogspot.com/2026/12/ceas-ntp-si-date-meteo-cu-caractere_0500671278.html
 
 ![real](https://blogger.googleusercontent.com/img/a/AVvXsEg_AF6JOlERqIvhbXnI8GdDuDxHprMaD5d4-5Nuapk4D6cC4NTDGiuIkFFOZ6QViAohP9KE2PrORXt-oKv293IiuFxhtW0abKfmS0KeCt-pLcKz5f58IoHb9xNdiBHK0a8wEnszuGmIxCZflbbIpotNwnZyxsokX5seI2BO7hWkMk2pv9bmsTl6Gk137FIO)
